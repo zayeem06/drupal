@@ -162,6 +162,19 @@ class UrlHelperTest extends TestCase {
   }
 
   /**
+   * Tests that an oversized compressed parameter is not inflated.
+   */
+  public function testUncompressBounded(): void {
+    // A compressed parameter is attacker-controlled, so a tiny value must not
+    // be allowed to inflate into a huge string. Build a payload that would
+    // decompress well beyond the cap and confirm it is rejected (the original
+    // string is returned) rather than expanded.
+    $payload = str_repeat('a', UrlHelper::UNCOMPRESSED_MAX_BYTES * 2);
+    $compressed = str_replace(['+', '/', '='], ['-', '_', ''], base64_encode(gzcompress($payload)));
+    $this->assertSame($compressed, UrlHelper::uncompressQueryParameter($compressed));
+  }
+
+  /**
    * Tests invalid absolute URLs.
    *
    * @param string $url

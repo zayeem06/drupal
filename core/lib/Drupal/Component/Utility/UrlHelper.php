@@ -17,6 +17,15 @@ class UrlHelper {
   protected static $allowedProtocols = ['http', 'https'];
 
   /**
+   * Upper bound on the output of ::uncompressQueryParameter().
+   *
+   * The compressed parameter is attacker-controlled, so the inflated result is
+   * capped to avoid a decompression bomb. The value only ever holds a list of
+   * asset library names, which stays far below this limit in practice.
+   */
+  const UNCOMPRESSED_MAX_BYTES = 1048576;
+
+  /**
    * Parses an array into a valid query string encoded with rawurlencode().
    *
    * Function rawurlencode() is RFC3986 compliant, and as a consequence RFC3987
@@ -102,8 +111,11 @@ class UrlHelper {
    */
   public static function uncompressQueryParameter(string $compressed): string {
     // Because this comes from user data, suppress the PHP warning that
-    // gzcompress() throws if the base64-encoded string is invalid.
-    $return = @gzuncompress(base64_decode(str_replace(['-', '_'], ['+', '/'], $compressed)));
+    // gzcompress() throws if the base64-encoded string is invalid. The output
+    // length is bounded so a small crafted parameter cannot inflate into an
+    // arbitrarily large string; gzuncompress() returns FALSE once the limit is
+    // exceeded, without allocating the full result.
+    $return = @gzuncompress(base64_decode(str_replace(['-', '_'], ['+', '/'], $compressed)), static::UNCOMPRESSED_MAX_BYTES);
 
     // If we failed to uncompress the query parameter, it may be a stale link
     // from before compression was implemented with the URL parameter
