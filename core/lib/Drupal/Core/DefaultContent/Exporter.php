@@ -257,7 +257,7 @@ final class Exporter implements LoggerAwareInterface {
       $value = $property instanceof PrimitiveInterface ? $property->getCastedValue() : $property->getValue();
 
       if (is_string($value) && in_array($name, $custom_serialized, TRUE)) {
-        $value = unserialize($value);
+        $value = unserialize($value, ['allowed_classes' => FALSE]);
       }
       $values[$name] = $value;
     }
